@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { NextRequest } from 'next/server';
-import { adminCookie, hashSecret, sameOrigin, validSession } from '@/lib/admin-session';
+import { adminCookie, hashSecret, sameOrigin, signedInUser } from '@/lib/admin-session';
 import { readDevice, readJson, RequestError } from '@/lib/hardware-protocol';
 import { apiError, noCache } from '@/lib/http-monitoring';
 import { deviceIdPattern } from '@/lib/monitoring';
@@ -11,7 +11,9 @@ export const runtime = 'nodejs';
 
 function authenticate(request: NextRequest) {
   sameOrigin(request);
-  if (!validSession(request.cookies.get(adminCookie)?.value)) throw new RequestError('Inicia sesión para administrar equipos.', 401);
+  if (!signedInUser(request.cookies.get(adminCookie)?.value, request.headers.get('host'))) {
+    throw new RequestError('Inicia sesión para administrar equipos.', 401);
+  }
 }
 
 export async function GET(request: NextRequest) {

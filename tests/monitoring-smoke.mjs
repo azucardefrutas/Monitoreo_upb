@@ -44,7 +44,8 @@ try {
   assert.deepEqual(initial.rows,[]);
   assert.equal((await api('/api/ingest','POST',packet)).status,401);
   assert.equal((await api('/api/admin/session','POST',{password:'no'}, {origin:'https://example.org'})).status,403);
-  const login = await api('/api/admin/session','POST',{password});
+  assert.equal((await api('/api/admin/session','POST',{username:'otro',password})).status,401);
+  const login = await api('/api/admin/session','POST',{username:'antonio',password});
   assert.equal(login.status,200);
   const cookie = login.headers.get('set-cookie').split(';')[0];
   assert.match(login.headers.get('set-cookie'),/HttpOnly/i);
@@ -91,6 +92,7 @@ try {
     await page.setViewportSize({width:390,height:844});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.goto(origin + '/admin');
+    await page.getByLabel('Usuario',{exact:true}).fill('antonio');
     await page.getByLabel('Contraseña').fill(password);
     await page.getByRole('button',{name:'Iniciar sesión'}).click();
     await page.getByText(device.label,{exact:true}).waitFor();

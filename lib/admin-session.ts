@@ -3,35 +3,55 @@ import { RequestError } from './hardware-protocol';
 
 export const adminCookie = 'nexo_admin';
 export const sessionSeconds = 8 * 60 * 60;
+const adminUsers = ['fabian', 'irola', 'antonio', 'nelson', 'edward'] as const;
+type AdminUser = typeof adminUsers[number];
 export const hashSecret = (value: string) => createHash('sha256').update(value).digest('hex');
 
 export function sameSecret(a: string, b: string) {
   return timingSafeEqual(Buffer.from(hashSecret(a), 'hex'), Buffer.from(hashSecret(b), 'hex'));
 }
 
-export function adminConfigured() {
-  return (process.env.NEXO_ADMIN_PASSWORD?.length ?? 0) >= 16 &&
-    (process.env.NEXO_SESSION_SECRET?.length ?? 0) >= 32;
+function passwordFor(host: string | null) {
+  if ((process.env.NEXO_SESSION_SECRET?.length ?? 0) < 32) return null;
+  const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host ?? '');
+  const demoPassword = process.env.NEXO_LOCAL_DEMO_PASSWORD ?? '';
+  if (localHost && process.env.VERCEL !== '1' && process.env.NEXO_SOURCE === 'simulator' &&
+    /^\d{6,15}$/.test(demoPassword)) return demoPassword;
+  const password = process.env.NEXO_ADMIN_PASSWORD ?? '';
+  return password.length >= 16 ? password : null;
 }
 
-function sign(expiry: string) {
+export function adminConfigured(host: string | null) {
+  return passwordFor(host) !== null;
+}
+
+function isAdminUser(value: string): value is AdminUser {
+  return adminUsers.some(user => user === value);
+}
+
+function sign(username: AdminUser, expiry: string, password: string) {
   return createHmac('sha256', process.env.NEXO_SESSION_SECRET ?? '')
-    .update(expiry + ':' + hashSecret(process.env.NEXO_ADMIN_PASSWORD ?? '')).digest('hex');
+    .update(username + ':' + expiry + ':' + hashSecret(password)).digest('hex');
 }
 
-export function createSession(password: unknown, now = Date.now()) {
-  if (!adminConfigured()) throw new RequestError('Configura las credenciales de administración en el servidor.', 503);
-  if (typeof password !== 'string' || !sameSecret(password, process.env.NEXO_ADMIN_PASSWORD!)) {
-    throw new RequestError('Contraseña incorrecta.', 401);
+export function createSession(user: unknown, candidate: unknown, host: string | null, now = Date.now()) {
+  const password = passwordFor(host);
+  if (!password) throw new RequestError('Configura las credenciales de administración en el servidor.', 503);
+  const username = typeof user === 'string' ? user.trim().toLowerCase() : '';
+  if (!isAdminUser(username) || typeof candidate !== 'string' || !sameSecret(candidate, password)) {
+    throw new RequestError('Usuario o contraseña incorrectos.', 401);
   }
   const expiry = String(now + sessionSeconds * 1000);
-  return expiry + '.' + sign(expiry);
+  return username + '.' + expiry + '.' + sign(username, expiry, password);
 }
 
-export function validSession(session?: string, now = Date.now()) {
-  if (!session || !adminConfigured()) return false;
-  const match = /^(\d{13})\.([a-f0-9]{64})$/.exec(session);
-  return !!match && Number(match[1]) > now && sameSecret(match[2], sign(match[1]));
+export function signedInUser(session: string | undefined, host: string | null, now = Date.now()) {
+  const password = passwordFor(host);
+  const match = session && /^([a-z]{5,7})\.(\d{13})\.([a-f0-9]{64})$/.exec(session);
+  if (!password || !match) return null;
+  const [, username, expiry, signature] = match;
+  return isAdminUser(username) && Number(expiry) > now &&
+    sameSecret(signature, sign(username, expiry, password)) ? username : null;
 }
 
 export function sameOrigin(request: Request) {

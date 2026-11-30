@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { adminCookie, sameOrigin, validSession } from '@/lib/admin-session';
+import { adminCookie, sameOrigin, signedInUser } from '@/lib/admin-session';
 import { updateDemo } from '@/lib/demo-monitoring';
 import { RequestError, readJson } from '@/lib/hardware-protocol';
 import { apiError, noCache } from '@/lib/http-monitoring';
@@ -9,7 +9,9 @@ export const dynamic = 'force-dynamic';
 
 function authorize(request: NextRequest) {
   sameOrigin(request);
-  if (!validSession(request.cookies.get(adminCookie)?.value)) throw new RequestError('Inicia sesión para operar el simulador.',401);
+  if (!signedInUser(request.cookies.get(adminCookie)?.value, request.headers.get('host'))) {
+    throw new RequestError('Inicia sesión para operar el simulador.', 401);
+  }
 }
 
 export async function GET(request: NextRequest) {

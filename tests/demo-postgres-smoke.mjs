@@ -17,7 +17,7 @@ const password = 'postgres-demo-' + randomUUID();
 const origin = 'http://127.0.0.1:3116';
 const server = spawn(process.execPath,[next,'start','-H','127.0.0.1','-p','3116'],{
   env:{...process.env,NEXO_SOURCE:'simulator',NEXO_DATABASE_URL:database,
-    NEXO_ADMIN_PASSWORD:password,NEXO_SESSION_SECRET:randomUUID(),VERCEL:''},
+    NEXO_ADMIN_PASSWORD:password,NEXO_LOCAL_DEMO_PASSWORD:'123456789',NEXO_SESSION_SECRET:randomUUID(),VERCEL:''},
   stdio:['ignore','pipe','pipe'],
 });
 let logs = '';
@@ -43,6 +43,12 @@ try {
   await ready();
   assert.equal((await api('/api/admin/simulator')).status,401);
   assert.deepEqual((await (await api('/api/monitoring')).json()).rows,[]);
+  for (const username of ['fabian','irola','antonio','nelson','edward']) {
+    const signed = await api('/api/admin/session',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,password:'123456789'})});
+    assert.equal(signed.status,200,username);
+    assert.ok(signed.headers.get('set-cookie').startsWith('nexo_admin=' + username + '.'));
+  }
   const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const browser = await chromium.launch({executablePath:fs.existsSync(chrome) ? chrome : undefined});
   try {
@@ -52,7 +58,8 @@ try {
     await admin.goto(origin + '/admin');
     await admin.getByRole('heading',{name:'Inicio de sesión'}).waitFor();
     await admin.screenshot({path:'artifacts/nexo36-login.png',fullPage:true});
-    await admin.getByLabel('Contraseña').fill(password);
+    await admin.getByLabel('Usuario',{exact:true}).fill('antonio');
+    await admin.getByLabel('Contraseña').fill('123456789');
     await admin.getByRole('button',{name:'Iniciar sesión',exact:true}).click();
     await admin.getByRole('button',{name:'Iniciar simulador'}).click();
     await admin.getByRole('button',{name:'Lecturas y reportes'}).click();

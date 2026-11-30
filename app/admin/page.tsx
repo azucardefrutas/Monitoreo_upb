@@ -1,12 +1,14 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import SiteHeader from '@/components/site-header';
 import AdminPanel from '@/components/admin-panel';
-import { adminConfigured, adminCookie, validSession } from '@/lib/admin-session';
+import { adminConfigured, adminCookie, signedInUser } from '@/lib/admin-session';
 import { sourceMode } from '@/lib/postgres-monitoring';
 import { Cpu } from '@/components/icons';
 
 export default async function AdminPage() {
-  const cookie = (await cookies()).get(adminCookie)?.value;
+  const [cookieJar, requestHeaders] = await Promise.all([cookies(), headers()]);
+  const host = requestHeaders.get('host');
+  const user = signedInUser(cookieJar.get(adminCookie)?.value, host);
   return <>
     <SiteHeader admin/>
     <main className="monitor-page">
@@ -15,7 +17,7 @@ export default async function AdminPage() {
         <h1>Panel administrativo<span>.</span></h1>
         <p>Registra los equipos del proyecto, configura sus credenciales y revisa las lecturas recibidas.</p>
       </div></section>
-      <AdminPanel authenticated={validSession(cookie)} configured={adminConfigured()} demo={sourceMode() === 'simulator'}/>
+      <AdminPanel user={user} configured={adminConfigured(host)} demo={sourceMode() === 'simulator'}/>
     </main>
   </>;
 }

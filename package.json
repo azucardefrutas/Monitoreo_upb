@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0 --port 3000",
+    "dev": "next dev --hostname 127.0.0.1 --port 3000",
+    "dev:lan": "next dev --hostname 0.0.0.0 --port 3000",
     "build": "node scripts/build.mjs",
-    "start": "next start --hostname 0.0.0.0 --port 3000",
+    "start": "next start --hostname 127.0.0.1 --port 3000",
     "setup:local": "node scripts/setup-monitoring.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/simulator.test.ts"

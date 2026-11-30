@@ -14,7 +14,8 @@ npm run dev
 
 - Vista pública: http://localhost:3000
 - Administración: http://localhost:3000/admin
-- Abre `.env.local` en el editor y usa `NEXO_ADMIN_PASSWORD` para iniciar sesión. El script conserva cualquier `.env.local` existente.
+- Usuarios del equipo: `fabian`, `irola`, `antonio`, `nelson` y `edward`. Todos usan la contraseña configurada en el servidor.
+- En una demostración en localhost puedes definir `NEXO_LOCAL_DEMO_PASSWORD=123456789` en `.env.local`. Este acceso requiere `NEXO_SOURCE=simulator`. Para hardware y despliegues se usa `NEXO_ADMIN_PASSWORD`, con un mínimo de 16 caracteres. El script conserva cualquier `.env.local` existente.
 - Para la entrega de las actividades 3.6 y 3.7, usa PostgreSQL y activa el modo de demostración como se indica abajo. El modo de hardware también admite SQLite para ensayar el contrato local en una base aislada.
 - `npm run build` y `npm start` ejecutan la versión de producción en local.
 
@@ -30,6 +31,8 @@ Las tablas se llaman `nexo_devices`, `nexo_readings` y `nexo_demo`. El modo se d
 ## Conectar equipos reales
 
 Configura `NEXO_SOURCE=hardware` y reinicia Next.js. Conserva la URL de PostgreSQL si quieres usar la misma base con historiales separados.
+
+Para conectar los equipos por LAN en desarrollo, ejecuta `npm run dev:lan`.
 
 1. En Administración, registra un identificador diferente por equipo, su ubicación y tipo. Copia la clave de envío cuando aparezca.
 2. En el firmware o en el puente, usa la IP LAN del servidor local y el puerto 3000. Para Vercel, usa el dominio HTTPS. Desde el ESP32, `localhost` apunta al propio dispositivo.

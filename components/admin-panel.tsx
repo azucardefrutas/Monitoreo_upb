@@ -10,8 +10,10 @@ type InventoryDevice = Device & {lastSeen:string|null};
 const empty: Device = { id:'', label:'', location:'', kind:'ambiental', enabled:true };
 const json = { 'Content-Type':'application/json' };
 
-export default function AdminPanel({authenticated, configured, demo}: {authenticated:boolean;configured:boolean;demo:boolean}) {
+export default function AdminPanel({user, configured, demo}: {user:string|null;configured:boolean;demo:boolean}) {
   const router = useRouter();
+  const authenticated = user !== null;
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [inventory, setInventory] = useState<InventoryDevice[]>([]);
   const [tab, setTab] = useState<'devices'|'readings'>('devices');
@@ -57,7 +59,7 @@ export default function AdminPanel({authenticated, configured, demo}: {authentic
   function signIn(event: FormEvent) {
     event.preventDefault();
     void perform(async () => {
-      await fetchJson('/api/admin/session', {method:'POST',headers:json,body:JSON.stringify({password})});
+      await fetchJson('/api/admin/session', {method:'POST',headers:json,body:JSON.stringify({username,password})});
       setPassword('');
       router.refresh();
     });
@@ -116,9 +118,11 @@ export default function AdminPanel({authenticated, configured, demo}: {authentic
   if (!authenticated) return <section className="monitor-card login-card">
     <div className="monitor-card-head"><div><h2>Inicio de sesión</h2><p>Acceso para la persona responsable del monitoreo.</p></div><Shield size={22}/></div>
     {!configured && <p className="monitor-notice">Configura las credenciales de administración del servidor para habilitar el acceso.</p>}
-    <form onSubmit={signIn}><label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required/></label>
+    <form onSubmit={signIn}>
+      <label>Usuario<input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e => setUsername(e.target.value)} required/></label>
+      <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required/></label>
       {error && <p role="alert" className="monitor-notice error">{error}</p>}
-      <button className="primary-button" disabled={!configured || busy || !password} type="submit">{busy ? 'Comprobando…' : 'Iniciar sesión'}</button>
+      <button className="primary-button" disabled={!configured || busy || !username.trim() || !password} type="submit">{busy ? 'Comprobando…' : 'Iniciar sesión'}</button>
     </form>
   </section>;
 
@@ -128,7 +132,7 @@ export default function AdminPanel({authenticated, configured, demo}: {authentic
         <button aria-pressed={tab === 'devices'} onClick={() => setTab('devices')}><Cpu size={16}/> Dispositivos</button>
         <button aria-pressed={tab === 'readings'} onClick={() => setTab('readings')}><Activity size={16}/> Lecturas y reportes</button>
       </div>
-      <button className="small-button" disabled={busy} onClick={signOut}>Cerrar sesión</button>
+      <div className="form-actions"><span>Sesión de <strong>{user}</strong></span><button className="small-button" disabled={busy} onClick={signOut}>Cerrar sesión</button></div>
     </div>
     {error && <p role="alert" className="monitor-notice error">{error}</p>}
     {feedback && <p role="status" className="monitor-notice">{feedback}</p>}
